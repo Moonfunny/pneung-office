@@ -34,8 +34,8 @@
 #pno-app.th-xmas .room .lights{position:absolute;left:4px;right:4px;top:-2px;height:6px;background:radial-gradient(circle,#ff5f5f 0 2px,transparent 3px) 0 0/24px 6px,radial-gradient(circle,#ffd33d 0 2px,transparent 3px) 8px 0/24px 6px,radial-gradient(circle,#3fb950 0 2px,transparent 3px) 16px 0/24px 6px;animation:pno-twinkle 1.2s steps(2) infinite}
 @keyframes pno-twinkle{50%{filter:brightness(.55)}}
 #pno-app.th-xmas .agent .body{position:relative}
-#pno-app.th-xmas .agent .body::before{content:"";position:absolute;left:5px;top:-7px;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:10px solid #d62828;z-index:1}
-#pno-app.th-xmas .agent .body::after{content:"";position:absolute;left:4px;top:2px;width:16px;height:3px;background:#fff;z-index:1}
+#pno-app.th-xmas .agent .body::before{content:"";position:absolute;left:3px;top:-10px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:11px solid #d62828;z-index:1}
+#pno-app.th-xmas .agent .body::after{content:"";position:absolute;left:1px;top:0;width:22px;height:4px;background:#fff;z-index:1}
 #pno-app.th-xmas .window .snow{position:absolute;inset:0;background-image:radial-gradient(#fff 1px,transparent 1.6px),radial-gradient(#fff 1px,transparent 1.6px);background-size:22px 22px,34px 34px;background-position:0 0,11px 17px;animation:pno-snow 6s linear infinite;opacity:.9;pointer-events:none}
 @keyframes pno-snow{to{background-position:0 22px,11px 51px}}
 #pno-app.th-xmas .xtree{position:absolute;width:0;height:0;border-left:26px solid transparent;border-right:26px solid transparent;border-bottom:64px solid #1f7a3a}

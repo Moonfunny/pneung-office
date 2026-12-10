@@ -76,12 +76,12 @@
 #pno-app .coffee::after{content:"";position:absolute;left:9px;bottom:4px;width:8px;height:8px;background:#fff;border:1px solid #6e7681}
 #pno-app .coffeeLabel{position:absolute;font-size:11px;color:#c9d1d9;white-space:nowrap}
 #pno-app .agent{position:absolute;width:24px;height:36px;cursor:pointer;transition-property:left,top;transition-timing-function:linear}
-#pno-app .agent .body{width:24px;height:36px}
+#pno-app .agent .body{position:relative;width:24px;height:36px}
 #pno-app .agent .body.flip{transform:scaleX(-1)}
-#pno-app .agent svg{display:block}
-#pno-app .agent.walking svg{animation:pno-bob .28s steps(2) infinite}
-#pno-app .agent.typing svg{animation:pno-typing 1.4s steps(2) infinite}
-#pno-app .agent.down.typing svg{animation:pno-shake .4s infinite}
+#pno-app .agent .sp{position:absolute;left:-4px;top:-2px;width:32px;height:38px;background-repeat:no-repeat;image-rendering:pixelated}
+#pno-app .agent::before{content:"";position:absolute;left:1px;top:31px;width:22px;height:6px;border-radius:50%;background:rgba(40,20,10,.2)}
+#pno-app .agent.walking .sp{animation:pno-bob .28s ease-in-out infinite}
+#pno-app .agent.down.typing .sp{animation:pno-shake .4s infinite}
 #pno-app .agent.sleep svg{opacity:.8}
 #pno-app .agent .tag{position:absolute;top:38px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#1f2328;color:#fff;font-size:11px;padding:1px 6px;display:none;pointer-events:none}
 #pno-app .agent:hover .tag,#pno-app .agent.showtag .tag,#pno-app .agent.focus .tag{display:block}
@@ -101,7 +101,6 @@
 #pno-app .bubble.warn{background:#fff8c5}
 #pno-app .bubble.down{background:#ffebe9}
 @keyframes pno-bob{50%{transform:translateY(-2px)}}
-@keyframes pno-typing{50%{transform:translateY(1px)}}
 @keyframes pno-shake{25%{transform:translateX(-1px)}75%{transform:translateX(1px)}}
 @keyframes pno-float{50%{transform:translateY(-3px)}}
 @keyframes pno-zz{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(6px,-8px)}}

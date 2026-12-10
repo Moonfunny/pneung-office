@@ -128,13 +128,25 @@ mk('plant', { left: px(10), top: px(RH - 32) }, MR.el);
 MR.label.addEventListener('click', function () { if (!meeting) startMeeting(); });
 
 /* ---------- ตัวละคร ---------- */
-var SPRITE = ['..HHHH..', '.HHHHHH.', '.HSSSSH.', '.SESSES.', '..SSSS..', '.TTTTTT.', 'TTTTTWTT', 'STTTTTTS', '.TTTTTT.', '.PPPPPP.', '.PP..PP.', '.KK..KK.'];
 var HAIR = ['#2b2b2b', '#5a3825', '#d4a23c', '#7a4bd1', '#3b5bdb', '#c0392b', '#1f6f4a', '#cfd3d8'];
 var SKIN = ['#f1c27d', '#e0ac69', '#ffdbac', '#c68642'];
-function sprite(shirt, hair, skin, scale) {
-  scale = scale || 3; var C = { H: hair, S: skin, E: '#1f2328', T: shirt, W: '#fff', P: '#2d333b', K: '#111' }, r = '';
-  SPRITE.forEach(function (row, y) { row.split('').forEach(function (ch, x) { if (C[ch]) r += '<rect x="' + x + '" y="' + y + '" width="1.03" height="1.03" fill="' + C[ch] + '"/>'; }); });
-  return '<svg viewBox="0 0 8 12" width="' + 8 * scale + '" height="' + 12 * scale + '" shape-rendering="crispEdges">' + r + '</svg>';
+var GIRL_STYLE = ['long', 'bob', 'bun', 'pony'], BOY_STYLE = ['short', 'spiky', 'side', 'curly'];
+var SKIRT = ['#3a3f58', '#7a4bd1', '#e5484d', '#3b5bdb', '#2d333b', '#0f766e'];
+// ตัวละครหัวโต (avatars.js) · สเกล 2 = 32x38 px
+var AV = window.PNO_AVATAR, FIDX = {}; AV.FRAMES.forEach(function (n, i) { FIDX[n] = i; });
+function avLook(d, si, ci) {
+  var girl = (si + ci) % 2 === 1, k = (si * 3 + ci) % 4;
+  return Object.assign({ shirt: d.shirt, hair: HAIR[(si * 5 + ci * 3) % HAIR.length], skin: SKIN[(si + ci) % SKIN.length], girl: girl,
+    style: girl ? GIRL_STYLE[k] : BOY_STYLE[k], skirt: girl ? SKIRT[(si + ci * 2) % SKIRT.length] : null }, AV.ROLE[d.key] || {});
+}
+function avFrame(el, sh, frame, scale) {
+  el.style.backgroundImage = 'url(' + sh.url + ')';
+  el.style.backgroundSize = (sh.fw * AV.FRAMES.length * scale) + 'px ' + (sh.fh * scale) + 'px';
+  el.style.backgroundPosition = (-FIDX[frame] * sh.fw * scale) + 'px 0';
+}
+function sprite(sh, scale) {   // รูปนิ่งหันหน้า (ใช้ในแผงรายละเอียด)
+  return '<div class="avpic" style="width:' + sh.fw * scale + 'px;height:' + sh.fh * scale + 'px;background-image:url(' + sh.url + ');background-size:' +
+    (sh.fw * AV.FRAMES.length * scale) + 'px ' + sh.fh * scale + 'px;background-position:0 0;image-rendering:pixelated"></div>';
 }
 
 var agents = [], meeting = false;
@@ -143,12 +155,12 @@ SITES.forEach(function (s, si) {
   s.agents.forEach(function (d, ci) {
     var a = {
       id: s.id + '-' + d.key, site: s, si: si, ci: ci, d: d, status: d.status, home: si, room: si, trip: 0, busy: false,
-      hair: HAIR[(si * 5 + ci * 3) % HAIR.length], skin: SKIN[(si + ci) % SKIN.length],
+      look: avLook(d, si, ci), dir: 'f', flip: false,
       seat: { x: R.x + DX0 + (ci % PERROW) * DSTEP + 17, y: R.y + DESK_Y[Math.floor(ci / PERROW)] + 24 }, rugSpot: { x: R.x + 50 + ci * RSTEP, y: R.y + RUG_TOP + 42 }
     };
     var el = mk('agent', {});
-    el.innerHTML = '<div class="body">' + sprite(d.shirt, a.hair, a.skin) + '</div><div class="mark">!</div><div class="z">z</div><div class="tag"></div>';
-    a.el = el; a.body = el.querySelector('.body');
+    el.innerHTML = '<div class="body"><div class="sp"></div></div><div class="mark">!</div><div class="z">z</div><div class="tag"></div>';
+    a.el = el; a.body = el.querySelector('.body'); a.sp = el.querySelector('.sp'); a.sheet = AV.sheet(a.look); a.fr = '';
     el.addEventListener('click', function (e) { e.stopPropagation(); showAgent(a); });
     agents.push(a); applyAgent(a);
   });
@@ -166,11 +178,30 @@ function place(a, x, y) { a.x = x; a.y = y; a.el.style.transitionDuration = '0s'
 function settle(a) { var atHome = a.room === a.home; a.el.classList.toggle('typing', atHome && a.status !== 'wait' && !meeting); a.el.classList.toggle('sleep', atHome && a.status === 'wait' && !meeting); }
 agents.forEach(function (a) { var p = homePos(a); place(a, p.x, p.y); settle(a); });
 
+/* ---------- ท่าทางตัวละคร (เดิน 4 ทิศ · พิมพ์ · หลับ · กะพริบตา) ---------- */
+var avTick = 0;
+function avUpdate() {
+  avTick++;
+  agents.forEach(function (a) {
+    var c = a.el.classList, f;
+    if (c.contains('walking')) f = a.dir + [1, 0, 2, 0][avTick % 4];
+    else if (c.contains('sleep')) f = 'fz';
+    else if (c.contains('typing')) f = (avTick + a.ci) % 4 < 2 ? 'ft1' : 'ft2';
+    else f = 'f0';
+    if ((f === 'f0' || f === 'ft1' || f === 'ft2') && Math.random() < 0.02) f = 'fb';
+    if (f !== a.fr) { a.fr = f; avFrame(a.sp, a.sheet, f, 2); }
+  });
+}
+avUpdate();
+setInterval(function () { if (!document.hidden) avUpdate(); }, 140);
+
 function step(a, x, y, trip) {
   return new Promise(function (res) {
     var d = Math.hypot(x - a.x, y - a.y); if (d < 1) return res(true);
     var t = d / SPEED; a.el.style.transitionDuration = t + 's';
-    if (Math.abs(x - a.x) > 2) a.body.classList.toggle('flip', x < a.x);
+    var ddx = x - a.x, ddy = y - a.y;
+    if (Math.abs(ddx) > Math.abs(ddy)) { a.dir = 's'; a.flip = ddx < 0; } else { a.dir = ddy < 0 ? 'b' : 'f'; a.flip = false; }
+    a.body.classList.toggle('flip', a.flip);
     a.x = x; a.y = y; a.el.style.left = px(x); a.el.style.top = px(y); a.el.style.zIndex = Math.round(y + 36);
     setTimeout(function () { res(a.trip === trip); }, t * 1000 + 20);
   });
@@ -186,7 +217,7 @@ async function go(a, to, tx, ty) {
   var trip = ++a.trip; a.el.classList.remove('typing', 'sleep'); a.el.classList.add('walking');
   var pts = routePts(a, to, tx, ty);
   for (var i = 0; i < pts.length; i++) { if (!(await step(a, pts[i][0], pts[i][1], trip))) return false; }
-  a.room = to; a.el.classList.remove('walking'); settle(a); return true;
+  a.room = to; a.el.classList.remove('walking'); a.dir = 'f'; a.flip = false; a.body.classList.remove('flip'); settle(a); return true;
 }
 function goHome(a) { var p = homePos(a); return go(a, a.home, p.x, p.y); }
 function say(a, text, ms, cls) {
@@ -283,7 +314,7 @@ function showAgent(a, scroll) {
   for (var k in (d.detail || {})) extra += '<dt>' + esc(k) + '</dt><dd>' + esc(d.detail[k]) + '</dd>';
   var unit = d.key === 'uptime' ? 'ms เฉลี่ยต่อวัน' : d.unit;
   document.getElementById('pno-detail').innerHTML = '<h3>รายละเอียดงาน</h3>' +
-    '<div class="dhead"><div class="avatar">' + sprite(d.shirt, a.hair, a.skin, 5) + '</div><div><div class="nm">' + esc(d.name) + '<span class="chip ' + d.status + '">' + STATUS_TH[d.status] + '</span></div>' +
+    '<div class="dhead"><div class="avatar">' + sprite(a.sheet, 4) + '</div><div><div class="nm">' + esc(d.name) + '<span class="chip ' + d.status + '">' + STATUS_TH[d.status] + '</span></div>' +
     '<div class="st">แผนก <a href="' + esc(a.site.url) + '" target="_blank" rel="noopener">' + esc(a.site.domain) + '</a> · ' + esc(d.role) + '</div></div></div>' +
     '<dl class="kv"><dt>ผลล่าสุด</dt><dd>' + esc(d.value) + '</dd><dt>เกณฑ์</dt><dd>' + esc(d.rule) + '</dd><dt>ข้อมูลเมื่อ</dt><dd>' + ago(d.last) + '</dd><dt>รอบการรัน</dt><dd>' + esc(d.sched) + '</dd>' + extra + '</dl>' +
     proofHTML(d) +
